@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Lab 4 - WebSockets & Protobuf</title>
+    <script src="https://cdn.jsdelivr.net/npm/protobufjs@7.2.5/dist/protobuf.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .card { border: 1px solid #ccc; padding: 15px; margin: 10px 0; width: 200px; display: inline-block; }
+        .price { font-size: 24px; font-weight: bold; color: green; }
+    </style>
+</head>
+<body>
+<h2>Live Crypto Tracker (Protobuf)</h2>
+
+<button onclick="login()">1. Логін (Casdoor)</button>
+<button onclick="connectWS()">2. Підключити WebSocket</button>
+
+<p id="status">Статус: Відключено</p>
+
+<div class="card" id="card-BTCUSDT" style="display: none;">
+    <h3>BTC/USDT</h3>
+    <div class="price" id="price-BTCUSDT">---</div>
+</div>
+
+<div class="card" id="card-ETHUSDT" style="display: none;">
+    <h3>ETH/USDT</h3>
+    <div class="price" id="price-ETHUSDT">---</div>
+</div>
+
+<script>
+    function login() {
+        window.location.href = '/login';
+    }
+
+    const protoStr = `
+        syntax = "proto3";
+        package coinapi;
+        message ResourceUpdate {
+          string symbol = 1;
+          double price = 2;
+          int64 timestamp = 3;
+        }`;
+
+    const root = protobuf.parse(protoStr).root;
+    const ResourceUpdate = root.lookupType("coinapi.ResourceUpdate");
+
+    function connectWS() {
+        const ws = new WebSocket("wss://localhost:5001/ws");
+        ws.binaryType = "arraybuffer";
+
+        ws.onopen = () => {
+            document.getElementById("status").innerText = "Статус: Підключено (Очікування даних...)";
+            ws.send("ALL");
+        };
+
+        ws.onmessage = (event) => {
+            const buffer = new Uint8Array(event.data);
+            const message = ResourceUpdate.decode(buffer);
+
+            const card = document.getElementById("card-" + message.symbol);
+            const priceEl = document.getElementById("price-" + message.symbol);
+
+            if(card && priceEl) {
+                card.style.display = "inline-block";
+                priceEl.innerText = message.price.toFixed(2) + " $";
+            }
+        };
+
+        ws.onerror = (e) => console.error("WS Error:", e);
+        ws.onclose = () => document.getElementById("status").innerText = "Статус: Відключено";
+    }
+</script>
+</body>
+</html>

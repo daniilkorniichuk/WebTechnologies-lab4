@@ -1,0 +1,11 @@
+﻿syntax = "proto3";
+
+option csharp_namespace = "Lab4.Protos";
+
+package coinapi;
+
+message ResourceUpdate {
+  string symbol = 1;
+  double price = 2;
+  int64 timestamp = 3;
+}
